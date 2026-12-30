@@ -1,0 +1,17 @@
+# build output / temp
+build/
+*.keystore
+*.log
+*.dex
+*.class
+*.idsig
+
+# local SDK / JDK copies
+jdk/
+sdk/
+*.zip
+
+# IDE
+.idea/
+*.iml
+.vs/
