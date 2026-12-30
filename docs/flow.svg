@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1040" viewBox="0 0 1100 1040"
+     font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Segoe UI',sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <style>
+      .box   { fill:#f6f8fa; stroke:#57606a; stroke-width:2; rx:12; }
+      .alt   { fill:#fff7ed; stroke:#bc4c00; stroke-width:2; rx:12; }
+      .main  { fill:#eef6ff; stroke:#0969da; stroke-width:2; rx:12; }
+      .done  { fill:#eaf7ee; stroke:#1a7f37; stroke-width:2; rx:12; }
+      .t     { fill:#1f2328; font-size:19px; text-anchor:middle; }
+      .ts    { fill:#57606a; font-size:15px; text-anchor:middle; }
+      .lbl   { fill:#bc4c00; font-size:15px; text-anchor:middle; }
+      .line  { stroke:#57606a; stroke-width:2; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1100" height="1040" fill="#ffffff"/>
+
+  <text x="550" y="40" class="t" style="font-size:24px;font-weight:700">AssistBridge 原理 / 流程图</text>
+  <text x="550" y="68" class="ts">Honor MagicOS 10 · 长按电源键 1 秒 → ChatGPT / Claude / Google / Muse 语音助手</text>
+
+  <!-- 1 -->
+  <rect class="box" x="330" y="96" width="440" height="54"/>
+  <text x="550" y="130" class="t">长按电源键 ≈ 1 秒</text>
+  <path class="line" d="M550,150 L550,196"/>
+
+  <!-- 2 -->
+  <rect class="box" x="280" y="198" width="540" height="72"/>
+  <text x="550" y="226" class="t" style="font-size:18px">PhoneWindowManager：mLongPressOnPowerBehavior = 4</text>
+  <text x="550" y="252" class="ts">（荣耀把长按电源键写死为 VoiceAssist 分支）</text>
+  <path class="line" d="M550,270 L550,316"/>
+
+  <!-- 3 -->
+  <rect class="main" x="300" y="318" width="500" height="56"/>
+  <text x="550" y="352" class="t">读 settings secure：invoke_hivoice_keypress_type = ?</text>
+
+  <path class="line" d="M550,374 L550,398 L300,398 L300,440"/>
+  <path class="line" d="M550,374 L550,398 L800,398 L800,440"/>
+  <text x="300" y="392" class="lbl">power（荣耀默认）</text>
+  <text x="800" y="392" class="lbl">none（本方案）</text>
+
+  <!-- 4 left -->
+  <rect class="alt" x="60" y="442" width="480" height="96"/>
+  <text x="300" y="472" class="t">START com.hihonor.magicvoice</text>
+  <text x="300" y="500" class="ts">act = ...action.VOICE_ASSISTANT</text>
+  <text x="300" y="524" class="ts">→ 弹出 YOYO 界面（原版行为）</text>
+
+  <!-- 4 right -->
+  <rect class="main" x="560" y="442" width="480" height="96"/>
+  <text x="800" y="472" class="t">什么都不启动，只写一条日志：</text>
+  <text x="800" y="500" class="ts">WindowManager: PowerKey onLongPress</text>
+  <text x="800" y="524" class="ts">（YOYO 不弹、控制中心不拉）</text>
+
+  <path class="line" d="M800,538 L800,586"/>
+
+  <!-- 5 -->
+  <rect class="main" x="230" y="588" width="640" height="86"/>
+  <text x="550" y="616" class="t">BridgeService（AccessibilityService，已启用）</text>
+  <text x="550" y="642" class="ts">通过 Shizuku（uid = shell）持续读：logcat -v brief -s WindowManager:I</text>
+  <text x="550" y="664" class="ts">过滤条件：行内含 "PowerKey onLongPress"</text>
+  <path class="line" d="M550,674 L550,722"/>
+
+  <!-- 6 -->
+  <rect class="main" x="230" y="724" width="640" height="70"/>
+  <text x="550" y="752" class="t">Shizuku 执行：input keyevent KEYCODE_ASSIST</text>
+  <text x="550" y="778" class="ts">（shell 身份 → 与 adb shell input 等效）</text>
+  <path class="line" d="M550,794 L550,840"/>
+
+  <!-- 7 -->
+  <rect class="box" x="230" y="842" width="640" height="66"/>
+  <text x="550" y="870" class="t">AssistManager → 当前默认数字助手</text>
+  <text x="550" y="894" class="ts">role = android.app.role.ASSISTANT 的 VoiceInteractionService</text>
+  <path class="line" d="M550,908 L550,948"/>
+
+  <!-- 8 -->
+  <rect class="done" x="230" y="950" width="640" height="66"/>
+  <text x="550" y="978" class="t">ChatGPT / Claude / Google / Muse 语音助手界面</text>
+  <text x="550" y="1002" class="ts">AssistantActivity / Claude Overlay / Google FloatyActivity / Muse Overlay</text>
+
+  <text x="550" y="1034" class="ts">切换助手只需更换 role + voice_interaction_service；电源键链路完全不变</text>
+</svg>

@@ -35,6 +35,56 @@ AssistBridge: injected KEYCODE_ASSIST
 topResumedActivity = com.openai.chatgpt/com.openai.voice.assistant.AssistantActivity
 ```
 
+## 原理图
+
+![原理图](docs/flow.svg)
+
+时序（Mermaid，GitHub 会直接渲染）：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant PWM as PhoneWindowManager (system_server)
+    participant BS as BridgeService (AccessibilityService)
+    participant SH as Shizuku (uid=shell)
+    participant AM as AssistManager
+    participant AI as 默认数字助手 VIS
+
+    U->>PWM: 长按电源键 ~1s
+    PWM-->>PWM: invoke_hivoice_keypress_type = none<br/>→ 不启动 YOYO，只打日志
+    PWM->>SH: logcat "PowerKey onLongPress"
+    BS->>SH: newProcess("logcat -v brief -s WindowManager:I")
+    SH-->>BS: 持续回传日志行
+    BS->>SH: newProcess("input keyevent KEYCODE_ASSIST")
+    SH->>AM: KEYCODE_ASSIST
+    AM->>AI: 启动语音会话
+    AI-->>U: 语音助手界面（AssistantActivity 等）
+```
+
+纯文本版（复制到任何地方都能看）：
+
+```
+[长按电源键 1s]
+      │  PhoneWindowManager: mLongPressOnPowerBehavior = 4
+      ▼
+  invoke_hivoice_keypress_type ?
+      ├── power ──► START com.hihonor.magicvoice → YOYO 界面（原版）
+      └── none  ──► 仅日志 "PowerKey onLongPress"
+                        │
+                        ▼
+   BridgeService (AccessibilityService) ──Shizuku──► logcat -s WindowManager:I
+                        │ 读到 PowerKey onLongPress
+                        ▼
+   Shizuku (uid=shell): input keyevent KEYCODE_ASSIST
+                        │
+                        ▼
+   AssistManager → 当前默认数字助手 VoiceInteractionService
+                        │
+                        ▼
+   ChatGPT AssistantActivity / Claude / Google / Muse
+```
+
 ## 依赖
 
 - **Shizuku**（v13.x，RikkaApps）—— 提供 shell 权限，需要用 adb 启动一次；
